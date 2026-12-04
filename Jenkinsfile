@@ -1,14 +1,42 @@
 pipeline {
-	agent any
-	triggers {
-		pollSCM('H/2 * * * *')
-	}
-	stages {
-		stage('Example') {
-			steps {
-				echo 'Hello NEW poll World'
-			}
-		}
-	}
-
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+  - name: buildkit
+    image: moby/buildkit:v0.35.1-rootless
+    command: ["sleep"]
+    args: ["infinity"]
+    env:
+    - name: BUILDKITD_FLAGS
+      value: --oci-worker-no-process-sandbox
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      seccompProfile:
+        type: Unconfined
+'''
+        }
+    }
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+    stages {
+        stage('Build image') {
+            steps {
+                container('buildkit') {
+                    sh '''
+buildctl-daemonless.sh build \
+  --frontend dockerfile.v0 \
+  --local context=. \
+  --local dockerfile=. \
+  --output type=image,name=hello-app:${BUILD_NUMBER},push=false
+'''
+                }
+            }
+        }
+    }
 }
