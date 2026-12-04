@@ -21,20 +21,32 @@ spec:
 '''
         }
     }
+
     triggers {
         pollSCM('H/2 * * * *')
     }
+
     stages {
-        stage('Build image') {
+        stage('Build & push image') {
             steps {
-                container('buildkit') {
-                    sh '''
+                withCredentials([usernamePassword(credentialsId: 'dockerhub',
+                                                  usernameVariable: 'DH_USER',
+                                                  passwordVariable: 'DH_TOKEN')]) {
+                    container('buildkit') {
+                        sh '''
+export DOCKER_CONFIG=$(mktemp -d)
+AUTH=$(printf '%s:%s' "$DH_USER" "$DH_TOKEN" | base64 | tr -d '\\n')
+printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' "$AUTH" > "$DOCKER_CONFIG/config.json"
+
 buildctl-daemonless.sh build \
   --frontend dockerfile.v0 \
   --local context=. \
   --local dockerfile=. \
-  --output type=image,name=hello-app:${BUILD_NUMBER},push=false
+  --output type=image,name=docker.io/$DH_USER/hello-app:$BUILD_NUMBER,push=true
+
+rm -rf "$DOCKER_CONFIG"
 '''
+                    }
                 }
             }
         }
