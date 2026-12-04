@@ -34,6 +34,8 @@ spec:
                                                   passwordVariable: 'DH_TOKEN')]) {
                     container('buildkit') {
                         sh '''
+set +x
+TAG=$(echo "$GIT_COMMIT" | cut -c1-7)
 export DOCKER_CONFIG=$(mktemp -d)
 AUTH=$(printf '%s:%s' "$DH_USER" "$DH_TOKEN" | base64 | tr -d '\\n')
 printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' "$AUTH" > "$DOCKER_CONFIG/config.json"
@@ -42,8 +44,9 @@ buildctl-daemonless.sh build \
   --frontend dockerfile.v0 \
   --local context=. \
   --local dockerfile=. \
-  --output type=image,name=docker.io/$DH_USER/hello-app:$BUILD_NUMBER,push=true
+  --output type=image,name=docker.io/$DH_USER/hello-app:$TAG,push=true
 
+echo "Pushed image: docker.io/$DH_USER/hello-app:$TAG"
 rm -rf "$DOCKER_CONFIG"
 '''
                     }
