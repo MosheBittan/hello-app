@@ -53,5 +53,39 @@ rm -rf "$DOCKER_CONFIG"
                 }
             }
         }
+
+        stage('Update GitOps repo') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'github-gitops',
+                                                  usernameVariable: 'GIT_USER',
+                                                  passwordVariable: 'GIT_TOKEN')]) {
+                    sh '''
+set +x
+TAG=$(echo "$GIT_COMMIT" | cut -c1-7)
+WORKDIR=$(mktemp -d)
+
+git -c credential.helper='!f() { echo "username=$GIT_USER"; echo "password=$GIT_TOKEN"; }; f' \
+  clone https://github.com/MosheBittan/hello-app-gitops.git "$WORKDIR"
+cd "$WORKDIR"
+
+sed -i "s|image: docker.io/moshebittan/hello-app:.*|image: docker.io/moshebittan/hello-app:$TAG|" deployment.yaml
+
+if git diff --quiet; then
+  echo "GitOps repo already at $TAG, nothing to commit"
+else
+  git config user.name "Jenkins CI"
+  git config user.email "jenkins@k3s-lab.local"
+  git commit -am "Deploy hello-app $TAG"
+  git -c credential.helper='!f() { echo "username=$GIT_USER"; echo "password=$GIT_TOKEN"; }; f' \
+    push origin main
+  echo "GitOps repo updated to $TAG"
+fi
+
+cd /
+rm -rf "$WORKDIR"
+'''
+                }
+            }
+        }
     }
 }
