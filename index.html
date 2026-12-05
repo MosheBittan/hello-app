@@ -1,2 +1,215 @@
 <!DOCTYPE html>
-<h1> CICD IS NEW HERE !</h1>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Am I · Network Info</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e17; --panel:#111827cc; --line:#1f2a3d; --txt:#e5ecf6; --mute:#8b9bb4;
+    --acc:#22d3ee; --acc2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Heebo',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 80% -10%,#22d3ee22,transparent),
+      radial-gradient(ellipse 60% 50% at 0% 110%,#a78bfa22,transparent),
+      linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);
+    background-size:auto,auto,32px 32px,32px 32px;
+    padding:32px 20px 48px;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+  h1{font-size:28px;font-weight:800;letter-spacing:-.5px}
+  h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--mute);font-size:14px;margin-top:4px}
+  button{
+    font-family:inherit;font-size:14px;font-weight:600;color:#06121a;background:var(--acc);border:0;
+    padding:10px 18px;border-radius:10px;cursor:pointer;transition:transform .15s,box-shadow .15s
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 6px 24px #22d3ee55}
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;
+    backdrop-filter:blur(8px);position:relative;overflow:hidden
+  }
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));opacity:.7}
+  .label{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .big{font-family:'JetBrains Mono',monospace;font-size:clamp(22px,3.4vw,34px);font-weight:600;direction:ltr;text-align:right;word-break:break-all}
+  .big.pod{color:var(--acc2)}
+  .small{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mute);direction:ltr;text-align:right;margin-top:8px;word-break:break-all}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .card h3{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:14px}
+  dt{color:var(--mute)}
+  dd{font-family:'JetBrains Mono',monospace;font-size:13px;direction:ltr;text-align:left;word-break:break-all}
+  .copy{cursor:pointer;border-bottom:1px dashed transparent}
+  .copy:hover{border-color:var(--acc)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
+  .dot.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .dot.warn{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+  .dot.bad{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+  .pill{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+    .skeleton{display:inline-block;min-width:120px;height:1em;border-radius:6px;background:linear-gradient(90deg,#1f2a3d,#2b3a55,#1f2a3d);background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  footer{text-align:center;color:var(--mute);font-size:12px;margin-top:28px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ok);color:#052e1f;padding:10px 18px;border-radius:10px;font-weight:600;transition:transform .25s}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media (max-width:860px){.hero,.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Who Am I <span>· Network Info</span></h1>
+      <div class="sub">ה‑IP החיצוני שלך, מיקום, ספק ופרטי חיבור</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button id="refresh">רענון ↻</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="card">
+      <div class="label"><span class="dot" id="ipDot"></span> IP חיצוני (Public IPv4)</div>
+      <div class="big copy" id="ip4" title="לחץ להעתקה"><span class="skeleton"></span></div>
+      <div class="small" id="ip6">IPv6: …</div>
+    </div>
+    <div class="card">
+      <div class="label"><span class="dot" id="geoDot"></span> מיקום משוער</div>
+      <div class="big pod" id="geoBig"><span class="skeleton"></span></div>
+      <div class="small" id="geoSub">…</div>
+    </div>
+  </section>
+
+  <section class="grid">
+     <div class="card">
+      <h3>🌍 מיקום וספק</h3>
+      <dl>
+        <dt>מדינה</dt><dd id="country">—</dd>
+        <dt>עיר</dt><dd id="city">—</dd>
+        <dt>ספק (ISP)</dt><dd id="isp">—</dd>
+        <dt>ASN</dt><dd id="asn">—</dd>
+        <dt>אזור זמן</dt><dd id="geoTz">—</dd>
+        <dt>קואורדינטות</dt><dd id="coords">—</dd>
+      </dl>
+    </div>
+     <div class="card">
+      <h3>💻 דפדפן ומכשיר</h3>
+      <dl>
+        <dt>פלטפורמה</dt><dd id="platform">—</dd>
+        <dt>שפה</dt><dd id="lang">—</dd>
+        <dt>אזור זמן</dt><dd id="tz">—</dd>
+        <dt>מסך</dt><dd id="screen">—</dd>
+        <dt>ליבות CPU</dt><dd id="cpu">—</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>📶 חיבור</h3>
+      <dl>
+        <dt>סוג</dt><dd id="conn">—</dd>
+        <dt>Downlink</dt><dd id="down">—</dd>
+        <dt>RTT (דפדפן)</dt><dd id="nrtt">—</dd>
+        <dt>פרוטוקול</dt><dd id="proto">—</dd>
+        <dt>Secure Ctx</dt><dd id="secure">—</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>🧾 User‑Agent</h3>
+      <dd id="ua" style="text-align:left;line-height:1.6">—</dd>
+    </div>
+  </section>
+
+  <footer id="foot">—</footer>
+</div>
+<div class="toast" id="toast">הועתק ✓</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const set = (id, v) => { $(id).textContent = (v === undefined || v === null || v === '') ? '—' : v; };
+const clean = v => (!v || v === '-' || String(v).startsWith('${')) ? '' : v;
+
+async function getJSON(url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+function hero(place, isp) {
+  $('geoBig').textContent = place || '—';
+  $('geoSub').textContent = isp || '';
+  $('geoDot').className = 'dot ok';
+}
+
+async function loadIP() {
+  $('geoDot').className = 'dot warn';
+  $('ipDot').className = 'dot warn';
+  try {
+    const { ip } = await getJSON('https://api.ipify.org?format=json');
+    set('ip4', ip);
+    $('ipDot').className = 'dot ok';
+  } catch { $('ip4').textContent = 'לא זמין'; $('ipDot').className = 'dot bad'; }
+
+  getJSON('https://api64.ipify.org?format=json')
+    .then(({ ip }) => $('ip6').textContent = ip.includes(':') ? `IPv6: ${ip}` : 'IPv6: אין חיבור IPv6')
+    .catch(() => $('ip6').textContent = 'IPv6: לא זמין');
+
+  try {
+    const g = await getJSON('https://ipwho.is/');
+    if (g.success === false) throw new Error();
+    set('country', `${g.flag?.emoji || ''} ${g.country} (${g.country_code})`.trim());
+    set('city', [g.city, g.region].filter(Boolean).join(', '));
+    set('isp', g.connection?.isp || g.connection?.org);
+    set('asn', g.connection?.asn ? 'AS' + g.connection.asn : '');
+    set('geoTz', g.timezone?.id);
+    set('coords', g.latitude ? `${g.latitude.toFixed(3)}, ${g.longitude.toFixed(3)}` : '');
+    hero(`${g.flag?.emoji || ''} ${g.city || g.country}`.trim(), g.connection?.isp || g.connection?.org);
+  } catch {
+    try {
+      const g = await getJSON('https://ipapi.co/json/');
+      set('country', `${g.country_name} (${g.country_code})`);
+      set('city', [g.city, g.region].filter(Boolean).join(', '));
+      set('isp', g.org); set('asn', g.asn); set('geoTz', g.timezone);
+      set('coords', g.latitude ? `${g.latitude}, ${g.longitude}` : '');
+      hero(g.city || g.country_name, g.org);
+    } catch { set('country', 'לא זמין'); $('geoBig').textContent = 'לא זמין'; $('geoSub').textContent = ''; $('geoDot').className = 'dot bad'; }
+  }
+}
+
+function loadClient() {
+  const n = navigator, c = n.connection || {};
+  set('platform', n.userAgentData?.platform || n.platform);
+  set('lang', (n.languages || [n.language]).join(', '));
+  set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
+  set('screen', `${screen.width}×${screen.height} @${devicePixelRatio}x`);
+  set('cpu', n.hardwareConcurrency);
+  set('conn', c.effectiveType);
+  set('down', c.downlink ? c.downlink + ' Mbps' : '');
+  set('nrtt', c.rtt !== undefined ? c.rtt + ' ms' : '');
+  set('secure', window.isSecureContext ? 'כן (HTTPS)' : 'לא');
+  set('ua', n.userAgent);
+  const nav = performance.getEntriesByType('navigation')[0];
+  set('proto', nav?.nextHopProtocol);
+  $('foot').textContent = `נטען ב‑${new Date().toLocaleString('he-IL')}`;
+}
+
+document.querySelectorAll('.copy').forEach(el => el.addEventListener('click', () => {
+  navigator.clipboard?.writeText(el.textContent.trim()).then(() => {
+    $('toast').classList.add('show');
+    setTimeout(() => $('toast').classList.remove('show'), 1200);
+  });
+}));
+
+$('refresh').addEventListener('click', () => { loadIP(); });
+loadClient(); loadIP();
+</script>
+</body>
+</html>
