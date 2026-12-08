@@ -58,7 +58,14 @@
   footer{text-align:center;color:var(--mute);font-size:12px;margin-top:28px}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ok);color:#052e1f;padding:10px 18px;border-radius:10px;font-weight:600;transition:transform .25s}
   .toast.show{transform:translateX(-50%) translateY(0)}
-  @media (max-width:860px){.hero,.grid{grid-template-columns:1fr}}
+  .wide{grid-column:1/-1}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .stat{background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .stat .k{font-size:12px;color:var(--mute);margin-bottom:6px}
+  .stat .v{font-family:'JetBrains Mono',monospace;font-size:14px;direction:ltr;text-align:right;word-break:break-all}
+  .chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px;font-size:12px;color:var(--mute);direction:ltr}
+  .chain b{color:var(--txt);font-weight:600;background:#0b1220;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  @media (max-width:860px){.hero,.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -69,6 +76,7 @@
       <div class="sub">ה‑IP החיצוני שלך, מיקום, ספק ופרטי חיבור</div>
     </div>
     <div style="display:flex;gap:10px;align-items:center">
+      <span class="pill" id="ver">build: …</span>
       <button id="refresh">רענון ↻</button>
     </div>
   </header>
@@ -87,6 +95,19 @@
   </section>
 
   <section class="grid">
+    <div class="card wide">
+      <h3><span class="dot" id="srvDot"></span> 🚀 השרת שענה לך (hello-app)</h3>
+      <div class="stats">
+        <div class="stat"><div class="k">שרת</div><div class="v" id="srv">—</div></div>
+        <div class="stat"><div class="k">נבנה (Last-Modified)</div><div class="v" id="lm">—</div></div>
+        <div class="stat"><div class="k">ETag</div><div class="v copy" id="etag" title="לחץ להעתקה">—</div></div>
+        <div class="stat"><div class="k">גודל הדף</div><div class="v" id="psize">—</div></div>
+        <div class="stat"><div class="k">זמן תגובה (5 × HEAD)</div><div class="v" id="lat">—</div></div>
+      </div>
+      <div class="chain">
+        <b>git push</b> → <b>Jenkins</b> → <b>BuildKit</b> → <b>Docker Hub</b> → <b>GitOps repo</b> → <b>Argo CD</b> → <b>k3s</b>
+      </div>
+    </div>
      <div class="card">
       <h3>🌍 מיקום וספק</h3>
       <dl>
@@ -184,6 +205,37 @@ async function loadIP() {
   }
 }
 
+// Info about the server that answered: headers of a HEAD request to this page.
+// Each HEAD shows up in Loki as a request from your browser (not a kube-probe).
+async function loadServer() {
+  $('srvDot').className = 'dot warn';
+  try {
+    const url = location.href.split('#')[0];
+    const times = [];
+    let res;
+    for (let i = 0; i < 5; i++) {
+      const t0 = performance.now();
+      res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+      times.push(performance.now() - t0);
+    }
+    const h = res.headers;
+    set('srv', h.get('server'));
+    const lm = h.get('last-modified');
+    set('lm', lm ? new Date(lm).toLocaleString('he-IL') : '');
+    $('ver').textContent = lm ? 'build: ' + new Date(lm).toLocaleString('he-IL') : 'build: —';
+    set('etag', h.get('etag'));
+    const len = h.get('content-length');
+    set('psize', len ? (len / 1024).toFixed(1) + ' KB' : '');
+    const min = Math.min(...times);
+    const avg = times.reduce((a, b) => a + b, 0) / times.length;
+    set('lat', `min ${min.toFixed(0)} ms · avg ${avg.toFixed(0)} ms`);
+    $('srvDot').className = 'dot ok';
+  } catch {
+    set('srv', 'לא זמין');
+    $('srvDot').className = 'dot bad';
+  }
+}
+
 function loadClient() {
   const n = navigator, c = n.connection || {};
   set('platform', n.userAgentData?.platform || n.platform);
@@ -198,7 +250,7 @@ function loadClient() {
   set('ua', n.userAgent);
   const nav = performance.getEntriesByType('navigation')[0];
   set('proto', nav?.nextHopProtocol);
-  $('foot').textContent = `נטען ב‑${new Date().toLocaleString('he-IL')}`;
+  $('foot').textContent = `נטען ב‑${new Date().toLocaleString('he-IL')} · Deployed by Jenkins → Argo CD on k3s`;
 }
 
 document.querySelectorAll('.copy').forEach(el => el.addEventListener('click', () => {
@@ -208,8 +260,8 @@ document.querySelectorAll('.copy').forEach(el => el.addEventListener('click', ()
   });
 }));
 
-$('refresh').addEventListener('click', () => { loadIP(); });
-loadClient(); loadIP();
+$('refresh').addEventListener('click', () => { loadIP(); loadServer(); });
+loadClient(); loadIP(); loadServer();
 </script>
 </body>
 </html>
